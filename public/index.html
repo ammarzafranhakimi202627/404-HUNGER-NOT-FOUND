@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KafeCompass | Universiti Malaya Cafe & Budget Advisor</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="container">
+        <header class="app-header">
+            <div class="header-text">
+                <h1>KafeCompass</h1>
+                <p class="subtitle">Universiti Malaya Campus Cafe & Weekly Budget Advisor</p>
+            </div>
+            <img src="images/logo um.jpeg" alt="Universiti Malaya Logo" class="um-logo">
+        </header>
+
+        <!-- Step 1: UM Matric / Admin Username + Password Screen -->
+        <section id="loginSection">
+            <form id="loginForm">
+                <label for="matricInput">Enter UM Matric Number or Admin Username</label>
+                <input type="text" id="matricInput" placeholder="e.g., 25000334 or admin_kk10 / highadmin" required>
+
+                <div id="passwordGroup" class="hidden" style="display:flex; flex-direction:column; gap:0.5rem;">
+                    <p id="adminRolePrompt" class="budget-pill" style="margin:0.2rem 0;"></p>
+                    <label for="passwordInput">Enter Admin Password</label>
+                    <input type="password" id="passwordInput" placeholder="Enter your admin password">
+                </div>
+
+                <button type="submit" id="loginSubmitBtn">Verify & Continue</button>
+            </form>
+            <p id="loginError" class="error hidden"></p>
+        </section>
+
+        <!-- Step 2: Main Dashboard -->
+        <section id="appSection" class="hidden">
+            <div class="user-bar">
+                <span>Logged in as: <strong id="displayMatric"></strong></span>
+                <button id="logoutBtn" type="button" class="secondary-btn">Switch ID</button>
+            </div>
+
+            <!-- Live Campus Shop Open/Closed Status Board -->
+            <div class="status-board">
+                <div class="status-board-header">
+                    <span>Live UM Cafe Operating Status</span>
+                    <button id="refreshStatusBtn" type="button" class="mini-btn">Refresh</button>
+                </div>
+                <div id="liveStatusList" class="status-list">Loading cafe statuses...</div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="tabs">
+                <button type="button" id="tabFinderBtn" class="tab-btn active">Budget & AI Finder</button>
+                <button type="button" id="tabReviewsBtn" class="tab-btn">Cafe Reviews</button>
+                <button type="button" id="tabAdminBtn" class="tab-btn hidden">Admin Control Panel</button>
+            </div>
+
+            <!-- Tab 1: Budget Calculator & AI Recommendation -->
+            <div id="finderTab">
+                <form id="finderForm">
+                    <div class="row">
+                        <div>
+                            <label for="weeklyBudgetInput">Weekly Food Budget (RM)</label>
+                            <input type="number" id="weeklyBudgetInput" value="105.00" step="0.50" required>
+                        </div>
+                        <div>
+                            <label for="mealsPerDayInput">Meals Per Day</label>
+                            <select id="mealsPerDayInput">
+                                <option value="1">1 meal / day</option>
+                                <option value="2" selected>2 meals / day</option>
+                                <option value="3">3 meals / day</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="budget-pill">
+                        Calculated Max Budget per Meal: <strong id="perMealDisplay">RM 7.50</strong>
+                    </div>
+
+                    <label for="prefInput">Food Preference (optional)</label>
+                    <input type="text" id="prefInput" placeholder="e.g., rice, chicken, egg, coffee, KK10">
+
+                    <button type="submit" id="findBtn">Find Open Cafes & Ask AI</button>
+                </form>
+
+                <div id="aiResultBox" class="result-card hidden">
+                    <h2>Matching Open UM Cafes</h2>
+                    <pre id="matchedOutput"></pre>
+
+                    <h2 class="advice-heading">Gemini AI Advisor Recommendation</h2>
+
+                    <!-- Selected Recommended Cafe Photo + Hybrid Map & Navigation -->
+                    <div id="recommendedCafeCard" class="recommended-cafe-card hidden">
+                        <img id="recommendedCafeImg" src="" alt="Recommended UM Cafe">
+                        <div id="recommendedCafeCaption" class="recommended-cafe-caption"></div>
+
+                        <div class="map-preview-box">
+                            <iframe
+                                id="recommendedCafeMap"
+                                src=""
+                                loading="lazy"
+                                referrerpolicy="no-referrer-when-downgrade"
+                                title="UM Cafe Location Map">
+                            </iframe>
+                            <div class="nav-btn-row">
+                                <a id="gmapsNavBtn" href="#" target="_blank" rel="noopener noreferrer" class="nav-link-btn gmaps-btn">
+                                    Google Maps
+                                </a>
+                                <a id="wazeNavBtn" href="#" target="_blank" rel="noopener noreferrer" class="nav-link-btn waze-btn">
+                                    Waze
+                                </a>
+                                <a id="appleMapsNavBtn" href="#" target="_blank" rel="noopener noreferrer" class="nav-link-btn apple-btn">
+                                    Apple Maps
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <pre id="aiOutput"></pre>
+
+                    <!-- Filtered Student Reviews Cards for the AI-Selected Cafe -->
+                    <div id="selectedCafeReviewsBox" class="selected-reviews-box hidden">
+                        <h3 id="selectedCafeReviewsTitle">Student Reviews for Selected Cafe</h3>
+                        <div id="selectedCafeReviewsList" class="reviews-card-list"></div>
+                    </div>
+
+                    <button type="button" id="saveReportBtn" class="report-btn">Save Weekly Budget Report (.txt)</button>
+                    <p id="reportStatusMsg" class="success hidden"></p>
+                </div>
+            </div>
+
+            <!-- Tab 2: Student Cafe Reviews -->
+            <div id="reviewsTab" class="hidden">
+                <form id="reviewForm">
+                    <label for="cafeSelect">Select Campus Cafe</label>
+                    <select id="cafeSelect" required></select>
+
+                    <label for="ratingSelect">Rating</label>
+                    <select id="ratingSelect">
+                        <option value="5">★★★★★ (5/5 - Excellent)</option>
+                        <option value="4">★★★★☆ (4/5 - Good)</option>
+                        <option value="3">★★★☆☆ (3/5 - Average)</option>
+                        <option value="2">★★☆☆☆ (2/5 - Below Average)</option>
+                        <option value="1">★☆☆☆☆ (1/5 - Poor)</option>
+                    </select>
+
+                    <label for="commentInput">Your Review</label>
+                    <input type="text" id="commentInput" placeholder="Share food quality, price, or crowd tips..." required>
+
+                    <button type="submit">Post Review</button>
+                </form>
+                <p id="reviewPostMsg" class="success hidden"></p>
+
+                <div class="result-card">
+                    <div class="reviews-header-row">
+                        <h2>Recent Student Reviews</h2>
+                        <span id="reviewCountBadge" class="review-count-pill">0 reviews</span>
+                    </div>
+                    <div id="reviewsList" class="reviews-card-list">Loading reviews...</div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Admin Control Panel (Role-Restricted) -->
+            <div id="adminTab" class="hidden">
+                <div id="adminScopeBanner" class="budget-pill" style="margin-bottom: 1rem;"></div>
+
+                <!-- AI Stall Coach Card (REGULAR RESIDENTIAL & FACULTY CAFE ADMIN ONLY) -->
+                <div id="cafeAiCoachCard" class="admin-card ai-admin-card hidden">
+                    <h2>Gemini AI Stall Coach (Reviews & Menu Pricing)</h2>
+                    <p class="ai-card-subtitle">Get instant AI insights from your student reviews and optimize your dish prices for UM student budgets.</p>
+                    <div class="row">
+                        <button type="button" id="aiAnalyzeReviewsBtn" class="ai-action-btn">Analyze My Stall's Reviews</button>
+                        <button type="button" id="aiOptimizePricingBtn" class="ai-action-btn secondary-ai-btn">AI Menu & Pricing Suggestions</button>
+                    </div>
+                    <div id="cafeAiOutputBox" class="ai-output-panel hidden">
+                        <h3 id="cafeAiOutputTitle">Gemini AI Insights</h3>
+                        <pre id="cafeAiOutputText"></pre>
+                    </div>
+                </div>
+
+                <!-- Card A: Toggle Open / Closed Status + AI Notice Drafter (REGULAR CAFE ADMIN ONLY) -->
+                <div id="statusCard" class="admin-card hidden">
+                    <h2>Update Shop Open / Closed Status</h2>
+                    <form id="statusForm">
+                        <label for="adminCafeSelect">Assigned Cafe Stall</label>
+                        <select id="adminCafeSelect" required></select>
+
+                        <label for="shopStatusSelect">Operating Status</label>
+                        <select id="shopStatusSelect">
+                            <option value="OPEN">OPEN (Accepting Students)</option>
+                            <option value="CLOSED">CLOSED (Temporarily Closed / Sold Out)</option>
+                        </select>
+
+                        <!-- AI Notice Drafter Helper -->
+                        <div class="ai-inline-helper">
+                            <label for="aiNoticeScenario">Quick AI Notice Drafter</label>
+                            <div class="row">
+                                <select id="aiNoticeScenario">
+                                    <option value="Open with fresh hot lunch sets ready for students">Fresh Lunch Sets Ready</option>
+                                    <option value="Popular chicken and rice dishes sold out for today, reopening tomorrow morning">Sold Out for Today</option>
+                                    <option value="Long lunch rush queue right now, expect 10-15 minute wait">Lunch Rush Queue Warning</option>
+                                    <option value="Special student budget promo combo available today">Student Budget Promo</option>
+                                    <option value="Rainy weather takeaway packaging ready at counter">Rainy Day Takeaway Ready</option>
+                                </select>
+                                <button type="button" id="aiDraftNoticeBtn" class="ai-mini-btn">Draft with AI</button>
+                            </div>
+                        </div>
+
+                        <label for="statusNoteInput">Admin Notice to Students</label>
+                        <input type="text" id="statusNoteInput" placeholder="e.g., Sold out for dinner, reopen tomorrow 8 AM" required>
+
+                        <button type="submit">Update Live Status</button>
+                    </form>
+                </div>
+
+                <!-- Card B: Manage Cafe Menu & Auto-Calculated Price Range (REGULAR CAFE ADMIN ONLY) -->
+                <div id="menuManageCard" class="admin-card hidden">
+                    <h2>Manage Cafe Menu & Budget Range</h2>
+                    <div class="budget-pill" style="margin-bottom: 0.9rem; text-align: left;">
+                        <div>Auto Budget Range: <strong id="currentPriceRangeDisplay">Loading...</strong></div>
+                        <div style="margin-top: 0.35rem;">Current Menu: <strong id="currentMenuDisplay">Loading menu...</strong></div>
+                    </div>
+
+                    <form id="addMenuForm" style="margin-bottom: 1rem;">
+                        <div class="row">
+                            <div style="flex: 2;">
+                                <label for="newMenuItemInput">Add New Menu Item</label>
+                                <input type="text" id="newMenuItemInput" placeholder="e.g., Nasi Lemak Ayam Rendang" required>
+                            </div>
+                            <div style="flex: 1;">
+                                <label for="newMenuPriceInput">Dish Price (RM)</label>
+                                <input type="number" id="newMenuPriceInput" step="0.50" min="0.50" placeholder="6.50" required>
+                            </div>
+                        </div>
+                        <button type="submit">Add Menu Item & Recalculate Range</button>
+                    </form>
+
+                    <form id="deleteMenuForm">
+                        <label for="deleteMenuSelect">Delete Existing Menu Item</label>
+                        <select id="deleteMenuSelect" required></select>
+                        <button type="submit" class="danger-btn">Delete Menu Item & Recalculate Range</button>
+                    </form>
+                </div>
+
+                <!-- AI Campus-Wide Dining Gap & Demand Analyzer (HIGH ADMIN ONLY) -->
+                <div id="highAdminAiCard" class="admin-card ai-admin-card hidden">
+                    <h2>Gemini AI Campus-Wide Dining & Demand Analyzer (High Admin)</h2>
+                    <p class="ai-card-subtitle">Analyze all 19 UM residential and faculty cafes alongside student weekly budget demand to spot price or coverage gaps.</p>
+                    <button type="button" id="aiCampusInsightsBtn" class="ai-action-btn" style="width:100%;">Run Campus-Wide AI Dining Analysis</button>
+                    <div id="highAdminAiOutputBox" class="ai-output-panel hidden">
+                        <h3>Campus Dining Intelligence Report</h3>
+                        <pre id="highAdminAiOutputText"></pre>
+                    </div>
+                </div>
+
+                <!-- Card C: Add New Campus Cafe + AI Starter Menu Onboarding (HIGH ADMIN ONLY) -->
+                <div id="addCafeCard" class="admin-card hidden">
+                    <h2>Add New Campus Eatery (High Admin Only)</h2>
+                    <form id="addCafeForm">
+                        <label for="newCafeName">Cafe Name</label>
+                        <input type="text" id="newCafeName" placeholder="e.g., Kafe Fakulti Undang-Undang" required>
+
+                        <label for="newCafeLocation">Campus Location</label>
+                        <input type="text" id="newCafeLocation" placeholder="e.g., Faculty of Law" required>
+
+                        <div class="row">
+                            <div>
+                                <label for="newCafePrice">Target Average Dish Price (RM)</label>
+                                <input type="number" id="newCafePrice" step="0.50" value="6.50" placeholder="6.50" required>
+                            </div>
+                            <div>
+                                <label for="newCafeType">Eatery Category</label>
+                                <select id="newCafeType">
+                                    <option value="RESIDENTIAL">RESIDENTIAL (College)</option>
+                                    <option value="FACULTY">FACULTY (Academic / Central)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- AI Onboarding Assistant Button -->
+                        <button type="button" id="aiSuggestMenuBtn" class="ai-action-btn secondary-ai-btn">
+                            AI Auto-Suggest Starter Menu & Prices
+                        </button>
+
+                        <label for="newCafeMenu">Menu Specialties (format: Dish:Price, Dish:Price)</label>
+                        <input type="text" id="newCafeMenu" placeholder="e.g., Nasi Ayam:6.50, Mee Goreng:5.50, Teh Ais:2.50" required>
+
+                        <label for="newCafeNote">Initial Status Note</label>
+                        <input type="text" id="newCafeNote" value="Open for students" required>
+
+                        <div class="row">
+                            <div>
+                                <label for="newAdminUser">Assign Cafe Admin Username</label>
+                                <input type="text" id="newAdminUser" placeholder="e.g., admin_law" required>
+                            </div>
+                            <div>
+                                <label for="newAdminPass">Assign Cafe Admin Password</label>
+                                <input type="text" id="newAdminPass" placeholder="e.g., law123" required>
+                            </div>
+                        </div>
+
+                        <button type="submit">Add Eatery</button>
+                    </form>
+                </div>
+
+                <!-- Card D: Delete Eatery (HIGH ADMIN ONLY) -->
+                <div id="deleteCafeCard" class="admin-card hidden">
+                    <h2>Remove Permanently Closed Eatery (High Admin Only)</h2>
+                    <form id="deleteCafeForm">
+                        <label for="deleteCafeSelect">Select Eatery to Remove</label>
+                        <select id="deleteCafeSelect" required></select>
+                        <button type="submit" class="danger-btn">Delete Eatery</button>
+                    </form>
+                </div>
+
+                <p id="adminFeedback" class="success hidden"></p>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
