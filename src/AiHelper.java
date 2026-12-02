@@ -25,3 +25,16 @@ public class AIHelper {
     private static final String MODEL = "ilmu-mini-v3.3";
     private static final String CONFIG_PATH = "config.txt";
     private static final String LOG_PATH = "data/ai_log.txt";
+
+    /**
+     * Sends a prompt to ILMU Mini v3.3 and returns the plain-text response.
+     * Throws AIServiceException if config.txt is missing/invalid or network fails.
+     */
+    public static String ask(String prompt) throws AIServiceException {
+        String apiKey = loadApiKey();
+
+        try {
+            String jsonPayload = "{"
+                    + "\"model\": \"" + MODEL + "\","
+                    + "\"messages\": [{\"role\": \"user\", \"content\": \"" + escapeJson(prompt) + "\"}]"
+                    + "}";
