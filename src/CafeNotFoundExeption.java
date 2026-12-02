@@ -1,5 +1,5 @@
 package src;
 
-public class CafeNotFoundExeption {
+public class CafeNotFoundExeption extends Exception {
     
 }
