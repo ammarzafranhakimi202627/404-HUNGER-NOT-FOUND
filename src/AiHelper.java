@@ -44,3 +44,16 @@ public class AIHelper {
             conn.setRequestMethod("POST");
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(20000);
+            conn.setRequestProperty("Content-Type", "application/json");
+            conn.setRequestProperty("Authorization", "Bearer " + apiKey);
+            conn.setDoOutput(true);
+
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(jsonPayload.getBytes(StandardCharsets.UTF_8));
+            }
+
+            int status = conn.getResponseCode();
+            BufferedReader reader = new BufferedReader(new InputStreamReader(
+                    status >= 200 && status < 300 ? conn.getInputStream() : conn.getErrorStream(),
+                    StandardCharsets.UTF_8
+            ));
