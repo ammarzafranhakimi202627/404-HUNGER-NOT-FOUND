@@ -11,3 +11,13 @@ public class CampusEatery {
     private String adminPassword;
     
 }
+public CampusEatery(
+            String name,
+            String location,
+            double averagePrice,
+            String menuItems,
+            boolean open,
+            String statusNote,
+            String adminUsername,
+            String adminPassword
+    ) 
