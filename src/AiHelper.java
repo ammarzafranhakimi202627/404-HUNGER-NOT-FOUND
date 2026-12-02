@@ -30,3 +30,17 @@ public class AIHelper {
      * Sends a prompt to ILMU Mini v3.3 and returns the plain-text response.
      * Throws AIServiceException if config.txt is missing/invalid or network fails.
      */
+    public static String ask(String prompt) throws AIServiceException {
+        String apiKey = loadApiKey();
+
+        try {
+            String jsonPayload = "{"
+                    + "\"model\": \"" + MODEL + "\","
+                    + "\"messages\": [{\"role\": \"user\", \"content\": \"" + escapeJson(prompt) + "\"}]"
+                    + "}";
+
+            URL url = URI.create(API_URL).toURL();
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("POST");
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(20000);
