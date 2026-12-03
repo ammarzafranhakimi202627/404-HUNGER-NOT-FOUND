@@ -64,3 +64,22 @@ public class AIHelper {
                 response.append(line);
             }
             reader.close();
+
+            if (status < 200 || status >= 300) {
+                throw new AIServiceException("ILMU API returned HTTP " + status + ".");
+            }
+
+            String reply = extractContent(response.toString()).trim();
+            if (reply.isEmpty()) {
+                throw new AIServiceException("ILMU API returned an empty response.");
+            }
+
+            logReply(prompt, reply);
+            return reply;
+
+        } catch (AIServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new AIServiceException("Unable to connect to ILMU AI service: " + e.getMessage(), e);
+        }
+    }
