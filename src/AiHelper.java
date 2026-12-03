@@ -52,8 +52,4 @@ public class AIHelper {
                 os.write(jsonPayload.getBytes(StandardCharsets.UTF_8));
             }
 
-            int status = conn.getResponseCode();
-            BufferedReader reader = new BufferedReader(new InputStreamReader(
-                    status >= 200 && status < 300 ? conn.getInputStream() : conn.getErrorStream(),
-                    StandardCharsets.UTF_8
-            ));
+            
