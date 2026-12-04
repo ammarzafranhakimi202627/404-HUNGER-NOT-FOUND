@@ -83,3 +83,15 @@ public class AIHelper {
             throw new AIServiceException("Unable to connect to ILMU AI service: " + e.getMessage(), e);
         }
     }
+
+    private static String loadApiKey() throws AIServiceException {
+        // Check environment variable first (for cloud hosting), then config.txt
+        String envKey = System.getenv("ILMU_API_KEY");
+        if (envKey != null && !envKey.trim().isEmpty()) {
+            return envKey.trim();
+        }
+
+        File configFile = new File(CONFIG_PATH);
+        if (!configFile.exists()) {
+            throw new AIServiceException("config.txt not found. Please configure your ILMU API key.");
+        }
