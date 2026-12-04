@@ -95,3 +95,21 @@ public class AIHelper {
         if (!configFile.exists()) {
             throw new AIServiceException("config.txt not found. Please configure your ILMU API key.");
         }
+
+        try (Scanner scanner = new Scanner(configFile, StandardCharsets.UTF_8)) {
+            while (scanner.hasNextLine()) {
+                String line = scanner.nextLine().trim();
+                if (line.startsWith("API_KEY=")) {
+                    String key = line.substring("API_KEY=".length()).trim();
+                    if (key.isEmpty() || key.equals("PASTE_YOUR_ILMU_API_KEY_HERE")) {
+                        throw new AIServiceException("API_KEY in config.txt is blank or still set to placeholder.");
+                    }
+                    return key;
+                }
+            }
+        } catch (IOException e) {
+            throw new AIServiceException("Unable to open config.txt.", e);
+        }
+
+        
+        
