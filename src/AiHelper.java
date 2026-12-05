@@ -111,5 +111,8 @@ public class AIHelper {
             throw new AIServiceException("Unable to open config.txt.", e);
         }
 
+         throw new AIServiceException("API_KEY entry missing inside config.txt.");
+    }
+
         
         
