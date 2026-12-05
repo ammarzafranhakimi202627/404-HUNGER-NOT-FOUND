@@ -114,5 +114,16 @@ public class AIHelper {
          throw new AIServiceException("API_KEY entry missing inside config.txt.");
     }
 
+    private static void logReply(String prompt, String reply) {
+        try (PrintWriter out = new PrintWriter(new FileWriter(LOG_PATH, StandardCharsets.UTF_8, true))) {
+            String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+            out.println("[" + timestamp + "]");
+            out.println("PROMPT: " + prompt.replace("\n", " "));
+            out.println("AI REPLY: " + reply.replace("\n", " "));
+            out.println("--------------------------------------------------");
+        } catch (IOException ignored) {
+        }
+    }
+
         
         
