@@ -125,5 +125,12 @@ public class AIHelper {
         }
     }
 
+     private static String escapeJson(String text) {
+        return text.replace("\\", "\\\\")
+                   .replace("\"", "\\\"")
+                   .replace("\n", "\\n")
+                   .replace("\r", "");
+    }
+
         
         
