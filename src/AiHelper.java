@@ -132,5 +132,45 @@ public class AIHelper {
                    .replace("\r", "");
     }
 
+      /**
+     * Parses the assistant's "content" field using String indexOf and substring only.
+     */
+    private static String extractContent(String json) {
+        int contentKeyIndex = json.indexOf("\"content\"");
+        if (contentKeyIndex == -1) {
+            return json;
+        }
+
+        int colonIndex = json.indexOf(":", contentKeyIndex + 9);
+        if (colonIndex == -1) {
+            return json;
+        }
+
+        int startQuote = json.indexOf("\"", colonIndex + 1);
+        if (startQuote == -1) {
+            return json;
+        }
+        
+        int endQuote = startQuote + 1;
+        while (endQuote < json.length()) {
+            endQuote = json.indexOf("\"", endQuote);
+            if (endQuote == -1) {
+                return json.substring(startQuote + 1);
+            }
+            int backslashCount = 0;
+            int check = endQuote - 1;
+            while (check > startQuote && json.charAt(check) == '\\') {
+                backslashCount++;
+                check--;
+            }
+             if (backslashCount % 2 == 0) {
+                break;
+            }
+            endQuote++;
+        }
+        
+          
+
+                
         
         
