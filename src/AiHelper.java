@@ -168,6 +168,15 @@ public class AIHelper {
             }
             endQuote++;
         }
+
+         String extracted = json.substring(startQuote + 1, endQuote);
+        return extracted.replace("\\n", "\n")
+                        .replace("\\r", "")
+                        .replace("\\t", "\t")
+                        .replace("\\\"", "\"")
+                        .replace("\\\\", "\\");
+    }
+}
         
           
 
