@@ -1,0 +1,7 @@
+bin/
+*.class
+config.txt
+.vscode/
+.idea/
+nbproject/
+build/
