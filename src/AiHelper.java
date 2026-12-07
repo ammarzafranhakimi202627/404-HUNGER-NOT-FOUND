@@ -20,7 +20,7 @@ import java.util.Scanner;
  * Handles all communication with the ILMU AI API using HttpURLConnection,
  * String-based JSON parsing (indexOf/substring), config.txt key loading, and ai_log.txt logging.
  */
-public class AIHelper {
+public class AiHelper {
     private static final String API_URL = "https://api.ilmu.ai/v1/chat/completions";
     private static final String MODEL = "ilmu-mini-v3.3";
     private static final String CONFIG_PATH = "config.txt";
