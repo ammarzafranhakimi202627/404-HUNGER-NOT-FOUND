@@ -1,5 +1,8 @@
 package src;
 
-public class InvalidMatricException {
-    
+
+public class InvalidMatricException extends Exception {
+    public InvalidMatricException(String message) {
+        super(message);
+    }
 }
