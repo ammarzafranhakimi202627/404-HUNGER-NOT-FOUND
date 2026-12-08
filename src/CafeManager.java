@@ -391,7 +391,7 @@ public class CafeManager {
     // =========================================================================
     // ADMIN OPERATIONS (each enforces role rules via custom
 
-    exceptions)
+
     // =========================================================================
 
     /**
@@ -761,7 +761,7 @@ public class CafeManager {
         try {
             return Integer.parseInt(val.trim());
         } catch (Exception e) {
-            returnfallback;
+            return fallback;
         }
     }
 }
