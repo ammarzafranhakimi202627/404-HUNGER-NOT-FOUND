@@ -20,7 +20,7 @@ import java.util.Scanner;
  * method, which makes the HTTP call with java.net.HttpURLConnection and parses
  * the JSON reply using only String methods (no external libraries).
  */
-public class AiHelper {
+public class AIHelper {
     private static final String[] MODELS = {
             "gemini-flash-lite-latest",
             "gemini-flash-latest",
@@ -62,7 +62,7 @@ public class AiHelper {
         String apiKey = loadApiKey();
 
         String jsonBody = "{"
-        + "\"systemInstruction\": {\"parts\": [{\"text\": \"" + escapeJson(customSystemPrompt) + "\"}]},"
+                + "\"systemInstruction\": {\"parts\": [{\"text\": \"" + escapeJson(customSystemPrompt) + "\"}]},"
                 + "\"contents\": [{\"role\": \"user\", \"parts\": [{\"text\": \"" + escapeJson(prompt) + "\"}]}],"
                 + "\"generationConfig\": {\"maxOutputTokens\": 8000}"
                 + "}";
@@ -153,8 +153,7 @@ public class AiHelper {
         try (Scanner scanner = new Scanner(file, StandardCharsets.UTF_8)) {
             while (scanner.hasNextLine()) {
                 String line = scanner.nextLine().trim();
-                if
-                (line.startsWith("API_KEY=")) {
+                if (line.startsWith("API_KEY=")) {
                     String key = line.substring("API_KEY=".length()).trim();
                     if (!key.isEmpty() && !key.contains("PASTE_YOUR")) {
                         return key;
