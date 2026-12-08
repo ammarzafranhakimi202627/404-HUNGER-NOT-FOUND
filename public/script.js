@@ -111,9 +111,9 @@ const CAFE_IMAGE_MAP = [
     },
     {
         name: "He & She Coffee",
-        aliases: ["he & she", "he and she", "perpustakaan utama"],
+        aliases: ["he & she", "he and she", "perpustakaan utama", "xi guang xi"],
         img: "images/he and she cofee.jpeg",
-        mapQuery: "He & She Coffee Universiti Malaya"
+        mapQuery: "Perpustakaan 24 Jam Xi Guang Xi Universiti Malaya"
     },
     {
         name: "Medan Selera KPS",
@@ -463,7 +463,18 @@ async function loadLiveStatusBoard() {
         }
 
         container.innerHTML = "";
-        text.split("\n").forEach(line => {
+        const statusLines = text.split("\n").filter(l => l.trim());
+        statusLines.sort((a, b) => {
+            const aName = a.split("|")[0] || "";
+            const bName = b.split("|")[0] || "";
+            const aKK = aName.match(/KK\s*(\d+)/i);
+            const bKK = bName.match(/KK\s*(\d+)/i);
+            if (aKK && bKK) return parseInt(aKK[1], 10) - parseInt(bKK[1], 10);
+            if (aKK) return -1;
+            if (bKK) return 1;
+            return aName.localeCompare(bName);
+        });
+        statusLines.forEach(line => {
             const [name, location, minPrice, maxPrice, type, status, note, menuItems] = line.split("|");
             const isOpen = status === "OPEN";
             const rangeText = (minPrice === maxPrice) ? `RM${minPrice}` : `RM${minPrice} – RM${maxPrice}`;
@@ -511,12 +522,231 @@ async function loadLiveStatusBoard() {
 
 document.getElementById("refreshStatusBtn").addEventListener("click", loadLiveStatusBoard);
 
+// Render the AI advisor reply as clean sections: headings, bullet cards and
+// highlighted keywords, instead of one dense <pre> text block.
+function renderAiAdvice(container, rawText) {
+    container.innerHTML = "";
+    if (!rawText || !rawText.trim()) return;
+
+    // A line is a heading if it has no bullet marker and is short.
+    const isHeading = line => {
+        const t = line.trim();
+        return t.length > 0 && t.length <= 60 && !t.startsWith("•") && !t.startsWith("-") && !t.startsWith("*");
+    };
+
+    const lines = rawText.split("\n");
+    let currentSection = null; // {title, items: []}
+
+    const flushSection = () => {
+        if (!currentSection) return;
+        const section = document.createElement("div");
+        section.className = "ai-advice-section";
+
+        if (currentSection.title) {
+            const titleEl = document.createElement("div");
+            titleEl.className = "ai-advice-section-title";
+            titleEl.textContent = currentSection.title;
+            section.appendChild(titleEl);
+        }
+
+        currentSection.items.forEach(item => {
+            const itemEl = document.createElement("div");
+            itemEl.className = "ai-advice-item";
+            itemEl.appendChild(formatAiItemText(item));
+            section.appendChild(itemEl);
+        });
+
+        container.appendChild(section);
+        currentSection = null;
+    };
+
+    lines.forEach(rawLine => {
+        const line = rawLine.trim();
+        if (!line) { flushSection(); return; }
+
+        if (isHeading(line)) {
+            flushSection();
+            currentSection = { title: line.replace(/:$/, ""), items: [] };
+        } else {
+            const text = line.replace(/^[•\-*]\s*/, "");
+            if (!currentSection) currentSection = { title: null, items: [] };
+            currentSection.items.push(text);
+        }
+    });
+    flushSection();
+}
+
+// Turns "Label: rest of sentence" into a bold label + normal text,
+// and highlights RM amounts so budget figures stand out.
+function formatAiItemText(itemText) {
+    const fragment = document.createDocumentFragment();
+    const colonIdx = itemText.indexOf(": ");
+    const startsWithLabel = colonIdx > 0 && colonIdx <= 40;
+
+    if (startsWithLabel) {
+        const labelSpan = document.createElement("span");
+        labelSpan.className = "ai-advice-label";
+        labelSpan.textContent = itemText.substring(0, colonIdx + 1) + " ";
+        fragment.appendChild(labelSpan);
+        appendWithPriceHighlight(itemText.substring(colonIdx + 2), fragment);
+    } else {
+        appendWithPriceHighlight(itemText, fragment);
+    }
+    return fragment;
+}
+
+function appendWithPriceHighlight(text, fragment) {
+    // Wrap every RM amount in a highlighted badge
+    const parts = text.split(/(RM\s?\d+(?:\.\d{1,2})?)/g);
+    parts.forEach(part => {
+        if (/^RM\s?\d+(?:\.\d{1,2})?$/.test(part)) {
+            const badge = document.createElement("span");
+            badge.className = "ai-advice-price";
+            badge.textContent = part;
+            fragment.appendChild(badge);
+        } else if (part) {
+            fragment.appendChild(document.createTextNode(part));
+        }
+    });
+}
+
+// Render the backend's matching-cafe list as clean, readable cards
+// instead of one long pipe-separated text block.
+function renderMatchedCafeCards(container, rawText, isError) {
+    container.innerHTML = "";
+    if (isError || !rawText || !rawText.includes("- ")) {
+        const msg = document.createElement("div");
+        msg.className = "review-empty-msg";
+        msg.textContent = rawText || "No cafes matched your search.";
+        container.appendChild(msg);
+        return;
+    }
+
+    const lines = rawText.split("\n").filter(l => l.trim().startsWith("- "));
+    if (lines.length === 0) {
+        const msg = document.createElement("div");
+        msg.className = "review-empty-msg";
+        msg.textContent = rawText;
+        container.appendChild(msg);
+        return;
+    }
+
+    lines.forEach(line => {
+        const t = line.trim().substring(2); // strip "- "
+        const card = document.createElement("div");
+        card.className = "matched-cafe-card";
+
+        // Format: Name (Location) [TYPE] | Range RMx - RMy | Menu: ... | Tip: ...
+        // Names can contain parentheses (e.g. "Kafe KK10 (Tun Ahmad Zaidi)"),
+        // so anchor on the [TYPE] tag and take the last parenthesized group before it.
+        const typeIdx = t.indexOf("[RESIDENTIAL]") !== -1 ? t.indexOf("[RESIDENTIAL]") : t.indexOf("[FACULTY]");
+        let nameMatch = null;
+        if (typeIdx !== -1) {
+            const before = t.substring(0, typeIdx).trim();
+            const openIdx = before.lastIndexOf("(");
+            if (openIdx !== -1 && before.endsWith(")")) {
+                nameMatch = [before.substring(0, openIdx).trim(),
+                             before.substring(openIdx + 1, before.length - 1).trim(),
+                             t.substring(typeIdx + 1, t.indexOf("]", typeIdx))];
+            }
+        }
+        const rangeMatch = t.match(/Range (RM[\d.]+) - (RM[\d.]+)/);
+        const menuMatch = t.match(/Menu: (.*?)(?=\s*\| Tip:|$)/);
+        const tipMatch = t.match(/Tip: (.*)$/);
+
+        const header = document.createElement("div");
+        header.className = "matched-cafe-header";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "matched-cafe-name";
+        nameSpan.textContent = nameMatch ? nameMatch[1] : t.split("|")[0].trim();
+
+        if (rangeMatch) {
+            const rangeSpan = document.createElement("span");
+            rangeSpan.className = "matched-cafe-range";
+            rangeSpan.textContent = `${rangeMatch[1]} - ${rangeMatch[2]}`;
+            header.appendChild(nameSpan);
+            header.appendChild(rangeSpan);
+        } else {
+            header.appendChild(nameSpan);
+        }
+        card.appendChild(header);
+
+        if (nameMatch) {
+            const locDiv = document.createElement("div");
+            locDiv.className = "matched-cafe-location";
+            locDiv.textContent = nameMatch[2];
+            card.appendChild(locDiv);
+        }
+
+        const metaRow = document.createElement("div");
+        metaRow.className = "matched-cafe-meta";
+        if (nameMatch) {
+            const typeTag = document.createElement("span");
+            typeTag.className = "matched-cafe-type " + (nameMatch[3] === "RESIDENTIAL" ? "type-residential" : "type-faculty");
+            typeTag.textContent = nameMatch[3];
+            metaRow.appendChild(typeTag);
+        }
+        if (rangeMatch) {
+            const rangeText = document.createElement("span");
+            rangeText.textContent = "Price range: " + rangeMatch[1] + " - " + rangeMatch[2];
+            metaRow.appendChild(rangeText);
+        }
+        card.appendChild(metaRow);
+
+        if (menuMatch && menuMatch[1].trim()) {
+            const menuWrap = document.createElement("div");
+            menuWrap.className = "matched-cafe-menu";
+            const menuTitle = document.createElement("div");
+            menuTitle.className = "matched-cafe-menu-title";
+            menuTitle.textContent = "Menu";
+            menuWrap.appendChild(menuTitle);
+            menuMatch[1].split(",").forEach(item => {
+                const clean = item.trim();
+                const colonIdx = clean.lastIndexOf(":");
+                const row = document.createElement("div");
+                row.className = "matched-menu-item";
+                if (colonIdx !== -1) {
+                    const dish = document.createElement("span");
+                    dish.className = "matched-menu-dish";
+                    dish.textContent = clean.substring(0, colonIdx).trim();
+                    const price = parseFloat(clean.substring(colonIdx + 1).trim());
+                    const priceSpan = document.createElement("span");
+                    priceSpan.className = "matched-menu-price";
+                    priceSpan.textContent = isNaN(price) ? "" : "RM" + price.toFixed(2);
+                    row.appendChild(dish);
+                    row.appendChild(priceSpan);
+                } else {
+                    row.textContent = clean;
+                }
+                menuWrap.appendChild(row);
+            });
+            card.appendChild(menuWrap);
+        }
+
+        if (tipMatch && tipMatch[1].trim()) {
+            const tipDiv = document.createElement("div");
+            tipDiv.className = "matched-cafe-tip";
+            tipDiv.textContent = "💡 " + tipMatch[1].trim();
+            card.appendChild(tipDiv);
+        }
+
+        container.appendChild(card);
+    });
+}
+
 // Student Budget & AI Finder + Photo + Map + Filtered Student Reviews
 document.getElementById("finderForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const weeklyBudget = weeklyBudgetInput.value;
     const mealsPerDay = mealsPerDayInput.value;
     const preference = document.getElementById("prefInput").value.trim();
+    const drinkPreference = document.getElementById("drinkInput").value.trim();
+
+    if (!preference && !drinkPreference) {
+        alert("Please fill in at least one: Food Preference or Drinks Preference.");
+        return;
+    }
 
     const findBtn = document.getElementById("findBtn");
     const resultBox = document.getElementById("aiResultBox");
@@ -543,14 +773,14 @@ document.getElementById("finderForm").addEventListener("submit", async (e) => {
     aiOutput.textContent = "Waiting for Gemini AI response...";
 
     try {
-        const url = `/api/recommend?matric=${encodeURIComponent(currentUser)}&weeklyBudget=${encodeURIComponent(weeklyBudget)}&mealsPerDay=${encodeURIComponent(mealsPerDay)}&preference=${encodeURIComponent(preference)}&t=${Date.now()}`;
+        const url = `/api/recommend?matric=${encodeURIComponent(currentUser)}&weeklyBudget=${encodeURIComponent(weeklyBudget)}&mealsPerDay=${encodeURIComponent(mealsPerDay)}&preference=${encodeURIComponent(preference)}&drink=${encodeURIComponent(drinkPreference)}&t=${Date.now()}`;
         const res = await fetch(url);
         const text = await res.text();
         const parts = text.split("###SPLIT###");
 
         if (parts[0] === "OK") {
-            matchedOutput.textContent = parts[1];
-            aiOutput.textContent = parts[2];
+            renderMatchedCafeCards(matchedOutput, parts[1]);
+            renderAiAdvice(aiOutput, parts[2]);
 
             const pickedCafe = findRecommendedCafe(parts[2], parts[1]);
             if (pickedCafe) {
@@ -573,21 +803,22 @@ document.getElementById("finderForm").addEventListener("submit", async (e) => {
                 weeklyBudget,
                 mealsPerDay,
                 preference,
+                drinkPreference,
                 matched: parts[1],
                 advice: parts[2]
             };
         } else {
             matchedOutput.textContent = parts[1] || text;
+            renderMatchedCafeCards(matchedOutput, parts[1] || text, true);
             aiOutput.textContent = "Adjust your weekly budget, meals per day, or food preference and try again.";
+            renderAiAdvice(aiOutput, "");
             recommendedCafeCard.classList.add("hidden");
             selectedCafeReviewsBox.classList.add("hidden");
             saveReportBtn.classList.add("hidden");
             lastSearchState = null;
         }
     } catch (err) {
-        matchedOutput.textContent = "Failed to connect to Java backend.";
-        aiOutput.textContent = err.message;
-        recommendedCafeCard.classList.add("hidden");
+        matchedOutput.textContent = "Failed to connect to Java backend.";        aiOutput.textContent = err.message;        recommendedCafeCard.classList.add("hidden");
         selectedCafeReviewsBox.classList.add("hidden");
         saveReportBtn.classList.add("hidden");
     } finally {
@@ -625,6 +856,20 @@ document.getElementById("saveReportBtn").addEventListener("click", async () => {
 });
 
 // Load Cafe Dropdowns & Render Styled Review Cards
+// Sort cafe names: Kafe KK1-KK13 by number first, then the rest alphabetically.
+function sortCafeNames(names) {
+    const kk = [];
+    const others = [];
+    names.forEach(name => {
+        const m = name.match(/KK\s*(\d+)/i);
+        if (m) kk.push({ name, num: parseInt(m[1], 10) });
+        else others.push(name);
+    });
+    kk.sort((a, b) => a.num - b.num);
+    others.sort((a, b) => a.localeCompare(b));
+    return [...kk.map(k => k.name), ...others];
+}
+
 async function loadCafesAndReviews() {
     const reviewsList = document.getElementById("reviewsList");
     const reviewCountBadge = document.getElementById("reviewCountBadge");
@@ -632,7 +877,7 @@ async function loadCafesAndReviews() {
     try {
         const cafesRes = await fetch("/api/cafes?t=" + Date.now());
         const cafesText = await cafesRes.text();
-        const names = cafesText ? cafesText.split("|") : [];
+        const names = sortCafeNames(cafesText ? cafesText.split("|") : []);
 
         ["cafeSelect", "deleteCafeSelect"].forEach(selectId => {
             const el = document.getElementById(selectId);
@@ -672,16 +917,63 @@ async function loadCafesAndReviews() {
         if (reviewCountBadge) {
             reviewCountBadge.textContent = parsedReviews.length + (parsedReviews.length === 1 ? " review" : " reviews");
         }
-        renderReviewCards(reviewsList, parsedReviews, "No student reviews yet. Be the first to share one!");
+
+        // Populate the "select cafe first" review filter dropdown
+        const reviewFilterSelect = document.getElementById("reviewFilterSelect");
+        if (reviewFilterSelect) {
+            const prevFilter = reviewFilterSelect.value;
+            reviewFilterSelect.innerHTML = '<option value="">-- Select a cafe first --</option>';
+            names.forEach(name => {
+                const opt = document.createElement("option");
+                opt.value = name;
+                opt.textContent = name;
+                reviewFilterSelect.appendChild(opt);
+            });
+            if (prevFilter && names.includes(prevFilter)) {
+                reviewFilterSelect.value = prevFilter;
+            }
+            applyReviewFilter(parsedReviews);
+        }
     } catch (e) {
         reviewsList.innerHTML = '<div class="review-empty-msg">Failed to load reviews.</div>';
     }
+}
+
+// Only show reviews for the cafe the user picked; nothing until they choose one.
+function applyReviewFilter(parsedReviews) {
+    const reviewsList = document.getElementById("reviewsList");
+    const filterSelect = document.getElementById("reviewFilterSelect");
+    const hint = document.getElementById("reviewFilterHint");
+    if (!filterSelect) {
+        renderReviewCards(reviewsList, parsedReviews, "No student reviews yet. Be the first to share one!");
+        return;
+    }
+    const selected = filterSelect.value;
+    if (!selected) {
+        renderReviewCards(reviewsList, [], "");
+        if (hint) hint.textContent = "Select a cafe to view its reviews.";
+        return;
+    }
+    const matching = parsedReviews.filter(r => r.cafe.toLowerCase() === selected.toLowerCase());
+    renderReviewCards(reviewsList, matching, "No student reviews yet for " + selected + ". Be the first to share one!");
+    if (hint) hint.textContent = matching.length === 0
+        ? "No reviews yet for " + selected + "."
+        : "Showing " + matching.length + (matching.length === 1 ? " review" : " reviews") + " for " + selected + ".";
 }
 
 function refreshAllData() {
     loadLiveStatusBoard();
     loadCafesAndReviews();
 }
+
+document.getElementById("reviewFilterSelect").addEventListener("change", async () => {
+    try {
+        const res = await fetch("/api/reviews?t=" + Date.now());
+        applyReviewFilter(parseReviewLines(await res.text()));
+    } catch (e) {
+        document.getElementById("reviewsList").innerHTML = '<div class="review-empty-msg">Failed to load reviews.</div>';
+    }
+});
 
 // Submit Student Review
 document.getElementById("reviewForm").addEventListener("submit", async (e) => {
@@ -813,8 +1105,13 @@ document.getElementById("aiOptimizePricingBtn").addEventListener("click", async 
 // =========================================================================
 document.getElementById("aiDraftNoticeBtn").addEventListener("click", async () => {
     const btn = document.getElementById("aiDraftNoticeBtn");
-    const scenario = document.getElementById("aiNoticeScenario").value;
+    const idea = document.getElementById("aiNoticeIdea").value.trim();
     const noteInput = document.getElementById("statusNoteInput");
+
+    if (!idea) {
+        showAdminFeedback("Please type your notice idea first (in Malay or English), then click Draft with AI.", false);
+        return;
+    }
 
     btn.disabled = true;
     btn.textContent = "Drafting...";
@@ -822,7 +1119,7 @@ document.getElementById("aiDraftNoticeBtn").addEventListener("click", async () =
     try {
         const body = new URLSearchParams({
             cafe: assignedCafe,
-            scenario,
+            scenario: idea,
             adminUser: currentUser,
             adminPass: currentAdminPass
         }).toString();

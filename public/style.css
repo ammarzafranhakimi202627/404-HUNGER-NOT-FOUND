@@ -627,3 +627,172 @@ pre {
         height: 48px;
     }
 }
+/* ===== Clean Matching Cafe Cards ===== */
+.matched-cafe-card {
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-left: 4px solid #1e3a8a;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.8rem;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.matched-cafe-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.matched-cafe-name {
+    font-weight: 800;
+    font-size: 1rem;
+    color: #0f172a;
+}
+
+.matched-cafe-range {
+    background: #ecfdf5;
+    border: 1px solid #10b981;
+    color: #047857;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.15rem 0.55rem;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.matched-cafe-location {
+    color: #64748b;
+    font-size: 0.85rem;
+    margin-top: 0.15rem;
+}
+
+.matched-cafe-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.45rem;
+    font-size: 0.85rem;
+    color: #334155;
+}
+
+.matched-cafe-type {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+}
+
+.type-residential {
+    background: #e0e7ff;
+    color: #3730a3;
+}
+
+.type-faculty {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.matched-cafe-menu {
+    margin-top: 0.6rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.55rem 0.75rem;
+}
+
+.matched-cafe-menu-title {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #1e3a8a;
+    margin-bottom: 0.3rem;
+}
+
+.matched-menu-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.18rem 0;
+    border-bottom: 1px dashed #e2e8f0;
+    font-size: 0.88rem;
+    color: #1e293b;
+}
+
+.matched-menu-item:last-child {
+    border-bottom: none;
+}
+
+.matched-menu-dish {
+    flex: 1;
+}
+
+.matched-menu-price {
+    font-weight: 700;
+    color: #047857;
+    white-space: nowrap;
+}
+
+.matched-cafe-tip {
+    margin-top: 0.55rem;
+    font-size: 0.84rem;
+    color: #7c2d12;
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+    border-radius: 6px;
+    padding: 0.35rem 0.6rem;
+}
+
+.review-filter-hint {
+    font-size: 0.85rem;
+    color: #64748b;
+    margin: 0.5rem 0 0.75rem;
+}
+
+/* ===== Clean AI Advisor Overview ===== */
+.ai-advice-section {
+    background: #ffffff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.8rem 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.ai-advice-section-title {
+    font-weight: 800;
+    font-size: 0.95rem;
+    color: #1e3a8a;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 2px solid #facc15;
+    display: inline-block;
+}
+
+.ai-advice-item {
+    padding: 0.4rem 0.6rem;
+    margin-bottom: 0.4rem;
+    background: #f8fafc;
+    border-left: 3px solid #1e3a8a;
+    border-radius: 0 6px 6px 0;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: #1e293b;
+}
+
+.ai-advice-item:last-child {
+    margin-bottom: 0;
+}
+
+.ai-advice-label {
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.ai-advice-price {
+    font-weight: 700;
+    color: #047857;
+    white-space: nowrap;
+}
