@@ -70,6 +70,8 @@
                                 <option value="1">1 meal / day</option>
                                 <option value="2" selected>2 meals / day</option>
                                 <option value="3">3 meals / day</option>
+                                <option value="4">4 meals / day</option>
+                                <option value="5">5 meals / day</option>
                             </select>
                         </div>
                     </div>
@@ -78,8 +80,11 @@
                         Calculated Max Budget per Meal: <strong id="perMealDisplay">RM 7.50</strong>
                     </div>
 
-                    <label for="prefInput">Food Preference (optional)</label>
-                    <input type="text" id="prefInput" placeholder="e.g., rice, chicken, egg, coffee, KK10">
+                    <label for="prefInput">Food Preference</label>
+                    <input type="text" id="prefInput" placeholder="e.g., rice, chicken, egg, KK10">
+
+                    <label for="drinkInput">Drinks Preference</label>
+                    <input type="text" id="drinkInput" placeholder="e.g., coffee, tea, teh o ais">
 
                     <button type="submit" id="findBtn">Find Open Cafes & Ask AI</button>
                 </form>
@@ -157,6 +162,13 @@
                         <h2>Recent Student Reviews</h2>
                         <span id="reviewCountBadge" class="review-count-pill">0 reviews</span>
                     </div>
+
+                    <label for="reviewFilterSelect" style="margin-top:0.5rem;">Select a Cafe to View Its Reviews</label>
+                    <select id="reviewFilterSelect">
+                        <option value="">-- Select a cafe first --</option>
+                    </select>
+                    <p id="reviewFilterHint" class="review-filter-hint">Select a cafe to view its reviews.</p>
+
                     <div id="reviewsList" class="reviews-card-list">Loading reviews...</div>
                 </div>
             </div>
@@ -194,15 +206,9 @@
 
                         <!-- AI Notice Drafter Helper -->
                         <div class="ai-inline-helper">
-                            <label for="aiNoticeScenario">Quick AI Notice Drafter</label>
+                            <label for="aiNoticeIdea">Quick AI Notice Drafter (type your idea, in Malay or English)</label>
                             <div class="row">
-                                <select id="aiNoticeScenario">
-                                    <option value="Open with fresh hot lunch sets ready for students">Fresh Lunch Sets Ready</option>
-                                    <option value="Popular chicken and rice dishes sold out for today, reopening tomorrow morning">Sold Out for Today</option>
-                                    <option value="Long lunch rush queue right now, expect 10-15 minute wait">Lunch Rush Queue Warning</option>
-                                    <option value="Special student budget promo combo available today">Student Budget Promo</option>
-                                    <option value="Rainy weather takeaway packaging ready at counter">Rainy Day Takeaway Ready</option>
-                                </select>
+                                <input type="text" id="aiNoticeIdea" placeholder="e.g., habis nasi ayam, buka besok / sold out, reopen 8 AM" required>
                                 <button type="button" id="aiDraftNoticeBtn" class="ai-mini-btn">Draft with AI</button>
                             </div>
                         </div>

@@ -1,110 +1,162 @@
 package src;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.io.PrintWriter;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Scanner;
 
 /**
- * Connects KafeCompass to the native Google Gemini API (gemini-3.5-flash-lite).
- * Supports both student cafe/budget recommendations and admin AI coaching tools.
+ * Connects KafeCompass to the Google Gemini API (generativelanguage.googleapis.com).
+ * Every AI request in the project is routed through the ask(String prompt)
+ * method, which makes the HTTP call with java.net.HttpURLConnection and parses
+ * the JSON reply using only String methods (no external libraries).
  */
-public class AIHelper {
-    private static final String MODEL = "gemini-3.5-flash-lite";
-    private static final String API_URL = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
+public class AiHelper {
+    private static final String[] MODELS = {
+            "gemini-flash-lite-latest",
+            "gemini-flash-latest",
+            "gemini-3.5-flash-lite"
+    };
     private static final String CONFIG_FILE = "config.txt";
     private static final String LOG_FILE = "data/ai_log.txt";
 
-    private static final String STUDENT_SYSTEM_PROMPT = "You are KafeCompass, a concise Universiti Malaya campus food and student budget advisor. "
-            + "Do NOT write long paragraphs and do NOT use markdown symbols like asterisks (*) or hashes (#). "
+    private static final String STUDENT_SYSTEM_PROMPT = "You are KafeCompass, a friendly and detailed Universiti Malaya campus food and student budget advisor. "
+            + "Do NOT use markdown symbols like asterisks (*) or hashes (#). Use plain text with clean bullet points (•). "
             + "When choosing the single best cafe from the matching open cafes list, strictly follow these rules: "
             + "1) Compare Student Reviews ratings and menu prices. Between reviewed cafes within the student's per-meal budget, always pick the higher average star rating (e.g., 5.0 stars beats 3.0 stars). "
             + "2) If a cafe has a poor average rating below 3.0 stars (such as 2.0 stars) and another matching cafe has No reviews yet, pick the unreviewed cafe as the safer choice. "
             + "3) Only pick a cafe rated below 3.0 stars if all matching cafes are rated below 3.0 stars. "
-            + "Format your entire reply into two short, easy-to-scan bullet sections separated by one blank line:\n\n"
+            + "Write a generous, complete answer of roughly 200 to 280 words total. "
+            + "Format your entire reply into two sections separated by one blank line:\n\n"
             + "Why I Picked [Exact Full Cafe Name]\n"
-            + "• Review Score: [1 short sentence on its star rating or why unreviewed is safest]\n"
-            + "• Budget Fit: [1 short sentence comparing its RM range against the student's per-meal limit]\n"
-            + "• Best Dish to Order: [Name 1-2 specific dishes with exact RM prices matching their preference]\n\n"
+            + "• Review Score: [2-3 sentences: state its star rating and number of reviews, mention what students specifically praised in their comments, and explain why that makes it a trustworthy choice]\n"
+            + "• Budget Fit: [2-3 sentences: compare its RM price range against the student's per-meal limit, name the cheapest suitable dish with its exact price, and note how much of the daily allowance it leaves over]\n"
+            + "• Best Dish to Order: [2-3 sentences: recommend 1-2 specific dishes with exact RM prices matching their preference, and briefly describe what makes each dish worth trying]\n"
+            + "• Location Advantage: [2 sentences: mention where the cafe is located on campus and when it is most convenient to visit]\n\n"
             + "Weekly Budget Tips\n"
-            + "• [1 short, practical tip based on their weekly RM balance and meals per day]\n"
-            + "• [1 short, practical campus saving habit, e.g., plain water or alternating budget sets]\n"
-            + "• [1 short tip on managing leftover daily allowance]";
+            + "• [2-3 sentences of practical advice based on their weekly RM balance and meals per day, with concrete RM numbers]\n"
+            + "• [2-3 sentences suggesting a campus saving habit, e.g., plain water or alternating budget sets, and estimate the weekly RM saved]\n"
+            + "• [2-3 sentences on managing leftover daily allowance and what to do with it at the end of the week]";
 
+    /** Entry point used by the student budget advisor with the default persona. */
     public static String ask(String prompt) throws AIServiceException {
         return ask(STUDENT_SYSTEM_PROMPT, prompt);
     }
 
+    /**
+     * Sends one chat request to the Gemini AI service and returns the reply text.
+     * Builds the JSON request body and parses the JSON response using String
+     * methods only, and throws AIServiceException whenever the key, network,
+     * or response is unavailable so callers can show a fallback message.
+     */
     public static String ask(String customSystemPrompt, String prompt) throws AIServiceException {
         String apiKey = loadApiKey();
 
         String jsonBody = "{"
-                + "\"systemInstruction\": {\"parts\": [{\"text\": \"" + escapeJson(customSystemPrompt) + "\"}]},"
-                + "\"contents\": [{\"parts\": [{\"text\": \"" + escapeJson(prompt) + "\"}]}],"
-                + "\"generationConfig\": {\"maxOutputTokens\": 750}"
+        + "\"systemInstruction\": {\"parts\": [{\"text\": \"" + escapeJson(customSystemPrompt) + "\"}]},"
+                + "\"contents\": [{\"role\": \"user\", \"parts\": [{\"text\": \"" + escapeJson(prompt) + "\"}]}],"
+                + "\"generationConfig\": {\"maxOutputTokens\": 8000}"
                 + "}";
 
+        AIServiceException lastError = null;
+        for (String model : MODELS) {
+            String url = "https://generativelanguage.googleapis.com/v1beta/models/"
+                    + model + ":generateContent";
+            try {
+                String reply = callGemini(url, apiKey, jsonBody);
+                logInteraction(prompt, reply);
+                return reply;
+            } catch (AIServiceException e) {
+                lastError = e;
+                String message = e.getMessage() == null ? "" : e.getMessage();
+                boolean retryable = message.contains("HTTP 503") || message.contains("UNAVAILABLE")
+                        || message.contains("HTTP 404") || message.contains("NOT_FOUND");
+                if (!retryable) {
+                    throw e;
+                }
+            }
+        }
+        throw lastError != null ? lastError
+                : new AIServiceException("Gemini AI is unavailable right now.");
+    }
+
+    /** Sends one HTTP request to the given Gemini model endpoint and returns the reply text. */
+    private static String callGemini(String apiUrl, String apiKey, String jsonBody) throws AIServiceException {
+        HttpURLConnection connection = null;
         try {
-            HttpClient client = HttpClient.newBuilder()
-                    .version(HttpClient.Version.HTTP_1_1)
-                    .connectTimeout(Duration.ofSeconds(30))
-                    .build();
+            URL url = new URL(apiUrl);
+            connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(30000);
+            connection.setReadTimeout(120000);
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            connection.setRequestProperty("x-goog-api-key", apiKey);
 
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(API_URL))
-                    .timeout(Duration.ofSeconds(60))
-                    .header("Content-Type", "application/json")
-                    .header("x-goog-api-key", apiKey)
-                    .POST(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8))
-                    .build();
-
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-
-            if (response.statusCode() != 200) {
-                throw new AIServiceException("Gemini API returned HTTP " + response.statusCode() + ": " + response.body());
+            try (OutputStream out = connection.getOutputStream()) {
+                out.write(jsonBody.getBytes(StandardCharsets.UTF_8));
             }
 
-            String reply = extractText(response.body());
-            logInteraction(prompt, reply);
-            return reply;
+            int status = connection.getResponseCode();
+            String responseBody = readStream(connection, status);
+
+            if (status != 200) {
+                throw new AIServiceException("Gemini API returned HTTP " + status + ": " + responseBody);
+            }
+
+            return extractText(responseBody);
 
         } catch (AIServiceException e) {
             throw e;
-        } catch (Exception e) {
-            String detail = (e.getMessage() != null) ? e.getMessage() : e.getClass().getSimpleName();
-            if (e.getCause() != null && e.getCause().getMessage() != null) {
-                detail += " (" + e.getCause().getMessage() + ")";
+        } catch (IOException e) {
+            throw new AIServiceException("Unable to reach Gemini AI service: " + e.getMessage());
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
             }
-            throw new AIServiceException("Unable to reach Gemini AI service: " + detail);
         }
     }
 
-    private static String loadApiKey() throws AIServiceException {
-        String envKey = System.getenv("API_KEY");
-        if (envKey != null && !envKey.trim().isEmpty()) {
-            return envKey.trim();
+    /** Reads the response body from either the normal or the error stream. */
+    private static String readStream(HttpURLConnection connection, int status) throws IOException {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                status >= 400 ? connection.getErrorStream() : connection.getInputStream(),
+                StandardCharsets.UTF_8))) {
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                sb.append(line);
+            }
+            return sb.toString();
         }
+    }
 
+    /**
+     * Loads the Gemini API key from config.txt (API_KEY=...). The real key must
+     * never be committed to source control; config.txt is git-ignored.
+     */
+    private static String loadApiKey() throws AIServiceException {
         File file = new File(CONFIG_FILE);
         if (!file.exists()) {
-            throw new AIServiceException("API_KEY environment variable not set and config.txt not found.");
+            throw new AIServiceException("config.txt not found. Copy config.example.txt to config.txt and paste your Gemini API key (see README).");
         }
 
         try (Scanner scanner = new Scanner(file, StandardCharsets.UTF_8)) {
             while (scanner.hasNextLine()) {
                 String line = scanner.nextLine().trim();
-                if (line.startsWith("API_KEY=")) {
+                if
+                (line.startsWith("API_KEY=")) {
                     String key = line.substring("API_KEY=".length()).trim();
-                    if (!key.isEmpty() && !key.equals("your_ilmu_api_key_here")) {
+                    if (!key.isEmpty() && !key.contains("PASTE_YOUR")) {
                         return key;
                     }
                 }
@@ -113,9 +165,10 @@ public class AIHelper {
             throw new AIServiceException("Error reading config.txt: " + e.getMessage());
         }
 
-        throw new AIServiceException("Valid API_KEY not found in environment or config.txt.");
+        throw new AIServiceException("Valid API_KEY not found in config.txt.");
     }
 
+    /** Escapes a plain-text string so it is safe inside a JSON string literal. */
     private static String escapeJson(String text) {
         if (text == null) return "";
         return text.replace("\\", "\\\\")
@@ -125,14 +178,17 @@ public class AIHelper {
                    .replace("\t", " ");
     }
 
+    /**
+     * Parses the Gemini generateContent JSON reply for the first "text" value
+     * using indexOf/substring only, and manually unescapes JSON sequences.
+     */
     private static String extractText(String json) throws AIServiceException {
-        int textKeyIdx = json.indexOf("\"text\"");
-        if (textKeyIdx == -1) {
+        int textIdx = json.indexOf("\"text\"");
+        if (textIdx == -1) {
             throw new AIServiceException("Unexpected response format from Gemini API.");
         }
 
-        int colonIdx = json.indexOf(":", textKeyIdx);
-        int startQuote = json.indexOf("\"", colonIdx + 1);
+        int startQuote = json.indexOf("\"", textIdx + 6);
         if (startQuote == -1) {
             throw new AIServiceException("Empty text in Gemini API response.");
         }
@@ -145,6 +201,8 @@ public class AIHelper {
                 if (c == 'n') sb.append('\n');
                 else if (c == 'r') { /* skip */ }
                 else if (c == 't') sb.append('\t');
+                else if (c == '"') sb.append('"');
+                else if (c == '\\') sb.append('\\');
                 else sb.append(c);
                 escaped = false;
             } else if (c == '\\') {
@@ -163,6 +221,7 @@ public class AIHelper {
         return result;
     }
 
+    /** Appends every AI reply shown to a user to data/ai_log.txt. */
     private static void logInteraction(String prompt, String reply) {
         try {
             File logFile = new File(LOG_FILE);
