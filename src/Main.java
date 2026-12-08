@@ -80,6 +80,8 @@ public class Main {
             String result = manager.login(matric, password);
             if (result.startsWith("STUDENT|")) {
                 sendText(ex, 200, "OK|STUDENT|NONE");
+            } else if (result.startsWith("CAFE_ADMIN|") || result.startsWith("HIGH_ADMIN|")) {
+                sendText(ex, 200, "OK|" + result);
             } else {
                 sendText(ex, 200, result);
             }
@@ -112,6 +114,7 @@ public class Main {
         double weeklyBudget = parseDoubleSafe(getParam(query, "weeklyBudget"), 105.0);
         int mealsPerDay = (int) parseDoubleSafe(getParam(query, "mealsPerDay"), 2);
         String preference = getParam(query, "preference").toLowerCase();
+        String drinkPreference = getParam(query, "drink").toLowerCase();
 
         try {
             double maxPerMeal = manager.calculateMaxMealPrice(weeklyBudget, mealsPerDay);
@@ -126,9 +129,11 @@ public class Main {
             }
 
             String prompt = String.format(Locale.US,
-                    "Student ID: %s\nWeekly Budget: RM%.2f (%d meals/day -> max RM%.2f per meal)\nFood Preference: %s\n\nMatching Open UM Cafes:\n%s",
+                    "Student ID: %s\nWeekly Budget: RM%.2f (%d meals/day -> max RM%.2f per meal)\nFood Preference: %s\nDrinks Preference: %s\n\nMatching Open UM Cafes:\n%s",
                     matric, weeklyBudget, mealsPerDay, maxPerMeal,
-                    preference.isEmpty() ? "Any" : preference, aiCafeContext);
+                    preference.isEmpty() ? "Any" : preference,
+                    drinkPreference.isEmpty() ? "Any" : drinkPreference,
+                    aiCafeContext);
 
             String aiReply;
             try {
@@ -421,14 +426,17 @@ public class Main {
 
             var eatery = manager.getEatery(idx);
             String sysPrompt = "You write short, clear, friendly live status notices for Universiti Malaya campus cafes. "
-                    + "Return ONLY a single sentence (maximum 18 words) with NO quotes, NO markdown, and NO prefixes. "
-                    + "Make it helpful and specific to the cafe's menu or situation.";
+                    + "The admin may type their idea in Malay or English. You MUST return the notice in BOTH languages: "
+                    + "first the English version, then the Malay (Bahasa Melayu) version on a second line. "
+                    + "Each version must be a single sentence (maximum 18 words) with NO quotes, NO markdown, NO numbering and NO prefixes. "
+                    + "Make it helpful and specific to the cafe's menu or situation. "
+                    + "Example output format:\nSold out for dinner today, reopening tomorrow at 8 AM.\nHabis untuk makan malam hari ini, buka semula esok pukul 8 pagi.";
 
             String userPrompt = String.format(Locale.US,
-                    "Cafe: %s\nMenu: %s\nScenario: %s\nWrite a 1-sentence live status notice for students.",
+                    "Cafe: %s\nMenu: %s\nAdmin's idea (Malay or English): %s\nWrite the live status notice for students in both English and Malay.",
                     eatery.getName(), CafeManager.formatCompactMenuForAI(eatery.getMenuItems()), scenario);
 
-            String reply = AIHelper.ask(sysPrompt, userPrompt).replace("\n", " ").trim();
+            String reply = AIHelper.ask(sysPrompt, userPrompt).trim();
             sendText(ex, 200, "OK|" + reply);
         } catch (InvalidMatricException e) {
             sendText(ex, 200, "ERR|" + e.getMessage());
