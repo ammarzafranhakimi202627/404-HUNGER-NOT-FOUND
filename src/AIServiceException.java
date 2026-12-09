@@ -1,7 +1,7 @@
 package src;
 
 /**
- * Custom exception thrown when the ILMU AI API key is missing,
+ * Custom exception thrown when the Gemini API key is missing,
  * invalid, or the external AI service cannot be reached.
  */
 public class AIServiceException extends Exception {

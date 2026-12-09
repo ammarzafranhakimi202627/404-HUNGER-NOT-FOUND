@@ -4,10 +4,11 @@ WIX1002 Fundamentals of Programming & FOP Hackathon Entry (Track 2: Campus Life 
 
 ## Setup Instructions (API Key)
 1. Copy `config.example.txt` and rename it to `config.txt` in the project root folder.
-2. Open `config.txt` and replace `PASTE_YOUR_ILMU_API_KEY_HERE` with your ILMU Console API key:
+2. Open `config.txt` and replace the placeholder with your Gemini API key:
    ```text
-   API_KEY=your_ilmu_api_key
+   API_KEY=your_gemini_api_key
    ```
+   You can get a free Gemini API key from Google AI Studio: https://aistudio.google.com/apikey
 
 ## How to Run the Project
 Open a terminal (in VS Code: **Terminal > New Terminal**) and make sure you are in the project root folder (the one containing the `src` folder).
