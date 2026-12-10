@@ -141,13 +141,20 @@ public class AIHelper {
     }
 
     /**
-     * Loads the Gemini API key from config.txt (API_KEY=...). The real key must
-     * never be committed to source control; config.txt is git-ignored.
+     * Loads the Gemini API key. Resolution order: GEMINI_API_KEY environment
+     * variable first (used by cloud hosts like Render), then config.txt
+     * (API_KEY=...) for local runs. The real key must never be committed to
+     * source control; config.txt is git-ignored.
      */
     private static String loadApiKey() throws AIServiceException {
+        String envKey = System.getenv("GEMINI_API_KEY");
+        if (envKey != null && !envKey.trim().isEmpty()) {
+            return envKey.trim();
+        }
+
         File file = new File(CONFIG_FILE);
         if (!file.exists()) {
-            throw new AIServiceException("config.txt not found. Copy config.example.txt to config.txt and paste your Gemini API key (see README).");
+            throw new AIServiceException("API key not found. Set the GEMINI_API_KEY environment variable, or copy config.example.txt to config.txt and paste your Gemini API key (see README).");
         }
 
         try (Scanner scanner = new Scanner(file, StandardCharsets.UTF_8)) {

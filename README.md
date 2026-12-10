@@ -68,3 +68,23 @@ Once running, the app starts a local web server. Open **http://localhost:8080** 
   ```powershell
   taskkill /IM java.exe /F
   ```
+
+## Gemini API Key Setup (required for AI features)
+The AI advisor needs a free Google Gemini API key (get one at https://aistudio.google.com/apikey). The key is **never committed** to this repository.
+
+### Local development
+1. Copy `config.example.txt` to a new file named `config.txt` (it is git-ignored).
+2. Paste your key into `config.txt`:
+   ```
+   API_KEY=your-real-gemini-key-here
+   ```
+   Alternatively, set the `GEMINI_API_KEY` environment variable instead of using `config.txt`.
+
+### Render / Docker deployment
+In the Render dashboard, go to your service → **Environment** → add an environment variable:
+- Key: `GEMINI_API_KEY`
+- Value: your real Gemini API key
+
+The app reads `GEMINI_API_KEY` first, then falls back to `config.txt`. No key is stored in the code or Docker image, so pushing to GitHub stays safe.
+
+> **If you ever paste a real key into a tracked file by accident, revoke it immediately in Google AI Studio** — git history keeps old copies even after deletion.
