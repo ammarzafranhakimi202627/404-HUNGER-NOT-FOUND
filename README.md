@@ -2,13 +2,7 @@
 **Universiti Malaya Campus Cafe & Weekly Budget Advisor**  
 WIX1002 Fundamentals of Programming & FOP Hackathon Entry (Track 2: Campus Life & Student Services | UN SDG 2: Zero Hunger)
 
-## Setup Instructions (API Key)
-1. Copy `config.example.txt` and rename it to `config.txt` in the project root folder.
-2. Open `config.txt` and replace the placeholder with your Gemini API key:
-   ```text
-   API_KEY=your_gemini_api_key
-   ```
-   You can get a free Gemini API key from Google AI Studio: https://aistudio.google.com/apikey
+
 
 ## Login Accounts (for testing / demo)
 
